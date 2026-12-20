@@ -1,0 +1,133 @@
+# To-Do List API - requests to try
+# Open in VS Code with the REST Client extension, start the server
+# (npm run dev), then click "Send Request" above a request.
+# Send "Sign up" and then "Log in" FIRST: @token reads the JWT from the login
+# answer. Then send "Create a task": @taskId reads the new task's _id from it.
+
+@host = http://localhost:3000
+@token = {{login.response.body.$.token}}
+@taskId = {{createTask.response.body.$._id}}
+
+### Sign up: 201 Created, with a token in the answer
+POST {{host}}/api/auth/signup
+Content-Type: application/json
+
+{
+    "email": "student@example.com",
+    "password": "password123"
+}
+
+### Log in: 200 OK, with a token in the answer
+# @name login
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "student@example.com",
+    "password": "password123"
+}
+
+### Log in with a wrong password: 401 Unauthorized
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "student@example.com",
+    "password": "wrong-password"
+}
+
+### Who am I: 200 OK
+GET {{host}}/api/auth/me
+Authorization: Bearer {{token}}
+
+### Tasks with no token: 401 Unauthorized
+GET {{host}}/api/tasks
+
+### Home route: plain text
+GET {{host}}/
+
+### CREATE: 201 Created. Send this one first.
+# @name createTask
+POST {{host}}/api/tasks
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "title": "Write the project report",
+    "description": "5 to 6 pages, APA 7th edition",
+    "dueDate": "2026-12-22"
+}
+
+### CREATE with no title: 400 Bad Request
+POST {{host}}/api/tasks
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "description": "This task has no title"
+}
+
+### READ ALL: 200 OK
+GET {{host}}/api/tasks
+Authorization: Bearer {{token}}
+
+### READ ALL, only completed tasks
+GET {{host}}/api/tasks?completed=true
+Authorization: Bearer {{token}}
+
+### READ ALL, only tasks not completed
+GET {{host}}/api/tasks?completed=false
+Authorization: Bearer {{token}}
+
+### READ ONE: the task just created, 200 OK
+GET {{host}}/api/tasks/{{taskId}}
+Authorization: Bearer {{token}}
+
+### READ ONE with an id that does not exist: 404 Not Found
+GET {{host}}/api/tasks/64b7f0c2e4b0a1a2b3c4d5e6
+Authorization: Bearer {{token}}
+
+### UPDATE: mark it completed, 200 OK
+PATCH {{host}}/api/tasks/{{taskId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "isCompleted": true
+}
+
+### UPDATE with a title that is empty: 400 Bad Request
+PATCH {{host}}/api/tasks/{{taskId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "title": ""
+}
+
+### UPDATE a task that does not exist: 404 Not Found
+PATCH {{host}}/api/tasks/64b7f0c2e4b0a1a2b3c4d5e6
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "isCompleted": true
+}
+
+### Not valid JSON: a clean 400, no stack trace
+POST {{host}}/api/tasks
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "title": }
+
+### An address with no route: JSON 404
+GET {{host}}/api/users
+
+### DELETE: 204 No Content
+DELETE {{host}}/api/tasks/{{taskId}}
+Authorization: Bearer {{token}}
+
+### DELETE again: 404 Not Found
+DELETE {{host}}/api/tasks/{{taskId}}
+Authorization: Bearer {{token}}
